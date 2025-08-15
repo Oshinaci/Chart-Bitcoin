@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BTC/USDT Live — Advanced Chart</title>
+  <style>
+    :root { color-scheme: dark; }
+    html,body{margin:0;background:#0f1115;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif}
+    header{padding:14px 16px;background:#0b0d12;border-bottom:1px solid #1c2030}
+    header h1{margin:0;font-size:20px;font-weight:700}
+    header .sub{opacity:.7;font-size:13px;margin-top:2px}
+    #chart-wrap{position:relative;height:60vh;min-height:420px;background:#0b0d12}
+    /* tombol fullscreen mengapung */
+    #fsBtn{position:absolute;right:12px;top:12px;z-index:2;background:rgba(0,0,0,.55);
+      border:1px solid #2a3146;border-radius:10px;padding:8px 10px;font-size:12px;color:#fff;cursor:pointer}
+    #fsBtn:hover{background:rgba(0,0,0,.7)}
+    .card{margin:14px;border:1px solid #1c2030;border-radius:12px;background:#0b0d12;overflow:hidden}
+    .card h2{margin:0;padding:12px 14px;border-bottom:1px solid #1c2030;font-size:16px}
+    table{width:100%;border-collapse:collapse}
+    thead th{font-weight:600;letter-spacing:.2px;background:#111525}
+    th,td{padding:10px 12px;text-align:center}
+    tbody tr:nth-child(even){background:#0f1322}
+    .green{color:#00e676}.red{color:#ff5252}
+    /* Responsif: landscape jadikan chart hampir full layar */
+    @media (orientation:landscape){
+      #chart-wrap{height:88vh}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BTC/USDT Live</h1>
+    <div class="sub">Data: Binance (BTCUSDT) • Chart: TradingView Advanced (dengan tools & countdown)</div>
+  </header>
+
+  <!-- Chart -->
+  <section id="chart-wrap">
+    <button id="fsBtn" title="Full Screen">Full Screen</button>
+    <div class="tradingview-widget-container" style="position:absolute;inset:0">
+      <div id="tv_chart" style="width:100%;height:100%"></div>
+      <!-- Advanced Chart widget -->
+      <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js" async>
+      {
+        "autosize": true,
+        "symbol": "BINANCE:BTCUSDT",
+        "interval": "1",
+        "timezone": "Etc/UTC",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "withdateranges": true,
+        "allow_symbol_change": true,
+        "save_image": false,
+        "hide_top_toolbar": false,
+        "hide_legend": false,
+        "calendar": false,
+        "support_host": "https://www.tradingview.com"
+      }
+      </script>
+    </div>
+  </section>
+
+  <!-- Trade history -->
+  <section class="card">
+    <h2>Trade History (30 transaksi terakhir)</h2>
+    <table>
+      <thead>
+        <tr><th>Price</th><th>Qty</th><th>Time</th></tr>
+      </thead>
+      <tbody id="tradesBody">
+        <tr><td colspan="3">Loading…</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <script>
+    // Fullscreen untuk chart container
+    const chartWrap = document.getElementById('chart-wrap');
+    const fsBtn = document.getElementById('fsBtn');
+    fsBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) chartWrap.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    // Trade history live dari Binance
+    const bodyEl = document.getElementById('tradesBody');
+    async function loadTrades(){
+      try{
+        const r = await fetch('https://api.binance.com/api/v3/trades?symbol=BTCUSDT&limit=30');
+        const data = await r.json();
+        if(!Array.isArray(data)) return;
+        bodyEl.innerHTML = data.reverse().map(t=>{
+          const p = parseFloat(t.price);
+          const q = parseFloat(t.qty);
+          const time = new Date(t.time).toLocaleTimeString();
+          const cls = t.isBuyerMaker ? 'red' : 'green';
+          return `<tr>
+            <td class="${cls}">${p.toLocaleString()}</td>
+            <td>${q.toFixed(6)}</td>
+            <td>${time}</td>
+          </tr>`;
+        }).join('');
+      }catch(e){
+        console.error(e);
+      }
+    }
+    loadTrades();
+    setInterval(loadTrades, 3000);
+  </script>
+</body>
+</html>
